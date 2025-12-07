@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PWA学習用デモアプリケーション">
+    <meta name="theme-color" content="#2196F3">
+    <title>PWA Demo - はんなりdev</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="./manifest.json">
+    
+    <!-- Web app meta tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PWA Demo">
+    
+    <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+    <header>
+        <h1>🚀 PWA Demo</h1>
+        <p class="subtitle">Progressive Web App 学習プロジェクト</p>
+    </header>
+
+    <main>
+        <!-- Installation Banner -->
+        <section id="install-banner" class="card hidden">
+            <h2>📱 アプリをインストール</h2>
+            <p>このアプリをホーム画面に追加できます</p>
+            <button id="install-button" class="btn btn-primary">インストール</button>
+            <button id="dismiss-button" class="btn btn-secondary">後で</button>
+        </section>
+
+        <!-- PWA Status -->
+        <section class="card">
+            <h2>📊 PWA ステータス</h2>
+            <div class="status-grid">
+                <div class="status-item">
+                    <span class="status-label">Service Worker:</span>
+                    <span id="sw-status" class="status-value">確認中...</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">オンライン状態:</span>
+                    <span id="online-status" class="status-value">確認中...</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">インストール済み:</span>
+                    <span id="install-status" class="status-value">確認中...</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">通知権限:</span>
+                    <span id="notification-status" class="status-value">確認中...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cache Management -->
+        <section class="card">
+            <h2>💾 キャッシュ管理</h2>
+            <div class="button-group">
+                <button id="clear-cache" class="btn btn-warning">キャッシュをクリア</button>
+                <button id="update-app" class="btn btn-info">アップデートを確認</button>
+            </div>
+            <div id="cache-info" class="info-box"></div>
+        </section>
+
+        <!-- Push Notifications -->
+        <section class="card">
+            <h2>🔔 プッシュ通知</h2>
+            <p>通知機能をテストします</p>
+            <div class="button-group">
+                <button id="enable-notifications" class="btn btn-primary">通知を有効化</button>
+                <button id="send-notification" class="btn btn-secondary" disabled>テスト通知を送信</button>
+            </div>
+        </section>
+
+        <!-- Background Sync Demo -->
+        <section class="card">
+            <h2>🔄 バックグラウンド同期</h2>
+            <p>オフラインでもデータを送信できます</p>
+            <form id="sync-form">
+                <input type="text" id="sync-message" placeholder="メッセージを入力" required>
+                <button type="submit" class="btn btn-primary">送信 (オフライン対応)</button>
+            </form>
+            <div id="sync-queue" class="info-box"></div>
+            
+            <!-- IndexedDB Viewer -->
+            <div class="db-viewer">
+                <h3>💾 IndexedDB ストレージ</h3>
+                <div class="button-group">
+                    <button id="refresh-db" class="btn btn-secondary btn-small">データを更新</button>
+                    <button id="retry-sync" class="btn btn-info btn-small">手動で再送信</button>
+                    <button id="clear-db" class="btn btn-warning btn-small">すべて削除</button>
+                </div>
+                <div id="db-content" class="db-content">
+                    <p class="loading">読み込み中...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Offline Content -->
+        <section class="card">
+            <h2>📄 オフラインコンテンツ</h2>
+            <p>以下のページはオフラインでも利用可能です</p>
+            <ul id="offline-pages">
+                <li><a href="./pages/about.html">About</a></li>
+                <li><a href="./pages/tutorial.html">Tutorial</a></li>
+                <li><a href="./pages/examples.html">Examples</a></li>
+            </ul>
+        </section>
+
+        <!-- API Fetch Demo -->
+        <section class="card">
+            <h2>🌐 API通信デモ</h2>
+            <button id="fetch-data" class="btn btn-primary">データを取得</button>
+            <div id="api-result" class="info-box"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 はんなりdev - PWA Learning Project</p>
+    </footer>
+
+    <!-- Update notification toast -->
+    <div id="update-toast" class="toast hidden">
+        <p>新しいバージョンが利用可能です</p>
+        <button id="reload-button" class="btn btn-small">更新</button>
+    </div>
+
+    <script src="./scripts/app.js"></script>
+</body>
+</html>

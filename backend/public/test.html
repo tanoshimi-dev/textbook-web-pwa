@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .card {
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .warning-card {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            box-sizing: border-box;
+        }
+        .response {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 4px;
+            display: none;
+        }
+        .error {
+            background: #ffebee;
+        }
+        .info {
+            background: #e3f2fd;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .status.active {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        .status.inactive {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔔 Notification Tester</h1>
+    
+    <div class="card warning-card">
+        <h2>⚠️ Important</h2>
+        <p>This page only sends notifications. To <strong>receive</strong> notifications:</p>
+        <ol>
+            <li>Open your frontend app (e.g., <code>http://localhost:5173</code> or <code>http://localhost:3000</code>)</li>
+            <li>Allow notifications when prompted</li>
+            <li>The frontend will subscribe to this backend automatically</li>
+            <li>Then return here to send test notifications</li>
+        </ol>
+        <div id="subscriptionStatus" class="status inactive">
+            ❌ No subscriptions found
+        </div>
+        <button onclick="checkSubscriptions()">Check Subscriptions</button>
+    </div>
+
+    <div class="card">
+        <h2>Quick Tests</h2>
+        <button onclick="sendTestNotification()">Send Test Notification</button>
+        <button onclick="sendBroadcast('info')">Info Broadcast</button>
+        <button onclick="sendBroadcast('warning')">Warning Broadcast</button>
+        <button onclick="sendBroadcast('success')">Success Broadcast</button>
+        <button onclick="sendActionNotification()">Action Notification</button>
+        <div id="quickResponse" class="response"></div>
+    </div>
+
+    <div class="card">
+        <h2>Custom Notification</h2>
+        <label>Title:</label>
+        <input type="text" id="customTitle" value="Custom Notification" />
+        
+        <label>Body:</label>
+        <textarea id="customBody" rows="3">This is a custom message from the backend</textarea>
+        
+        <label>URL (optional):</label>
+        <input type="text" id="customUrl" value="/" />
+        
+        <button onclick="sendCustomNotification()">Send Custom Notification</button>
+        <div id="customResponse" class="response"></div>
+    </div>
+
+    <div class="card">
+        <h2>Broadcast Message</h2>
+        <label>Message:</label>
+        <textarea id="broadcastMessage" rows="3">Hello everyone! This is a broadcast message.</textarea>
+        
+        <label>Type:</label>
+        <select id="broadcastType">
+            <option value="info">Info</option>
+            <option value="warning">Warning</option>
+            <option value="success">Success</option>
+            <option value="error">Error</option>
+            <option value="default">Default</option>
+        </select>
+        
+        <button onclick="sendCustomBroadcast()">Send Broadcast</button>
+        <div id="broadcastResponse" class="response"></div>
+    </div>
+
+    <div class="card">
+        <h2>Server Status</h2>
+        <button onclick="checkHealth()">Check Health</button>
+        <button onclick="checkSubscriptions()">Check Subscriptions</button>
+        <div id="healthResponse" class="response"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3001';
+
+        // Check subscriptions on page load
+        window.addEventListener('load', () => {
+            checkSubscriptions();
+        });
+
+        function showResponse(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = 'response' + (isError ? ' error' : '');
+            element.style.display = 'block';
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 5000);
+        }
+
+        async function checkSubscriptions() {
+            try {
+                const response = await fetch(`${API_URL}/api/subscriptions`);
+                const data = await response.json();
+                const statusEl = document.getElementById('subscriptionStatus');
+                
+                if (data.count > 0) {
+                    statusEl.textContent = `✅ ${data.count} subscription(s) active`;
+                    statusEl.className = 'status active';
+                } else {
+                    statusEl.textContent = '❌ No subscriptions found - Please subscribe from your frontend app first';
+                    statusEl.className = 'status inactive';
+                }
+                
+                showResponse('healthResponse', 
+                    `Subscriptions: ${data.count}\n${JSON.stringify(data.subscriptions, null, 2)}`
+                );
+            } catch (error) {
+                showResponse('healthResponse', `❌ Error: ${error.message}`, true);
+            }
+        }
+
+        async function sendTestNotification() {
+            try {
+                const response = await fetch(`${API_URL}/api/notify/test`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    showResponse('quickResponse', 
+                        `❌ ${data.error}\n\n${data.message || ''}\n\n${data.hint || 'Please subscribe from your frontend app first'}`,
+                        true
+                    );
+                } else {
+                    showResponse('quickResponse', 
+                        `✅ ${data.message} (${data.count} subscribers)`
+                    );
+                }
+            } catch (error) {
+                showResponse('quickResponse', `❌ Error: ${error.message}`, true);
+            }
+        }
+
+        async function sendBroadcast(type) {
+            const messages = {
+                info: 'This is an informational message',
+                warning: 'System maintenance scheduled',
+                success: 'Operation completed successfully',
+                error: 'An error has occurred'
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/api/broadcast`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: messages[type],
+                        type: type
+                    })
+                });
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    showResponse('quickResponse', 
+                        `❌ ${data.error}\n\nPlease subscribe from your frontend app first`,
+                        true
+                    );
+                } else {
+                    showResponse('quickResponse', 
+                        `✅ ${data.message} (${data.count} subscribers)`
+                    );
+                }
+            } catch (error) {
+                showResponse('quickResponse', `❌ Error: ${error.message}`, true);
+            }
+        }
+
+        async function sendActionNotification() {
+            try {
+                const response = await fetch(`${API_URL}/api/notify/action`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: 'Action Required',
+                        body: 'Please review this notification',
+                        actions: [
+                            { action: 'view', title: 'View' },
+                            { action: 'dismiss', title: 'Dismiss' }
+                        ]
+                    })
+                });
+                const data = await response.json();
+                showResponse('quickResponse', 
+                    response.ok ? `✅ ${data.message} (${data.count} subscribers)` : `❌ ${data.error}`,
+                    !response.ok
+                );
+            } catch (error) {
+                showResponse('quickResponse', `❌ Error: ${error.message}`, true);
+            }
+        }
+
+        async function sendCustomNotification() {
+            const title = document.getElementById('customTitle').value;
+            const body = document.getElementById('customBody').value;
+            const url = document.getElementById('customUrl').value;
+
+            try {
+                const response = await fetch(`${API_URL}/api/notify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, body, url })
+                });
+                const data = await response.json();
+                showResponse('customResponse', 
+                    response.ok ? `✅ ${data.message} (${data.count} subscribers)` : `❌ ${data.error}`,
+                    !response.ok
+                );
+            } catch (error) {
+                showResponse('customResponse', `❌ Error: ${error.message}`, true);
+            }
+        }
+
+        async function sendCustomBroadcast() {
+            const message = document.getElementById('broadcastMessage').value;
+            const type = document.getElementById('broadcastType').value;
+
+            try {
+                const response = await fetch(`${API_URL}/api/broadcast`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, type })
+                });
+                const data = await response.json();
+                showResponse('broadcastResponse', 
+                    response.ok ? `✅ ${data.message} (${data.count} subscribers)` : `❌ ${data.error}`,
+                    !response.ok
+                );
+            } catch (error) {
+                showResponse('broadcastResponse', `❌ Error: ${error.message}`, true);
+            }
+        }
+
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_URL}/api/health`);
+                const data = await response.json();
+                showResponse('healthResponse', 
+                    `✅ Status: ${data.status} | Subscriptions: ${data.subscriptions}`
+                );
+                
+                // Also update subscription status
+                await checkSubscriptions();
+            } catch (error) {
+                showResponse('healthResponse', `❌ Error: ${error.message}`, true);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Icon Generator</title>
+</head>
+<body>
+    <h1>PWA アイコンジェネレーター</h1>
+    <p>右クリック > 名前を付けて画像を保存</p>
+    
+    <h2>icon-72x72.png</h2>
+    <canvas id="icon72" width="72" height="72"></canvas>
+    
+    <h2>icon-96x96.png</h2>
+    <canvas id="icon96" width="96" height="96"></canvas>
+    
+    <h2>icon-128x128.png</h2>
+    <canvas id="icon128" width="128" height="128"></canvas>
+    
+    <h2>icon-144x144.png</h2>
+    <canvas id="icon144" width="144" height="144"></canvas>
+    
+    <h2>icon-152x152.png</h2>
+    <canvas id="icon152" width="152" height="152"></canvas>
+    
+    <h2>icon-192x192.png</h2>
+    <canvas id="icon192" width="192" height="192"></canvas>
+    
+    <h2>icon-384x384.png</h2>
+    <canvas id="icon384" width="384" height="384"></canvas>
+    
+    <h2>icon-512x512.png</h2>
+    <canvas id="icon512" width="512" height="512"></canvas>
+
+    <script>
+        function drawIcon(canvasId, size) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            
+            // Background
+            ctx.fillStyle = '#2196F3';
+            ctx.fillRect(0, 0, size, size);
+            
+            // Text
+            ctx.fillStyle = 'white';
+            ctx.font = `bold ${size * 0.6}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('P', size / 2, size / 2);
+        }
+        
+        drawIcon('icon72', 72);
+        drawIcon('icon96', 96);
+        drawIcon('icon128', 128);
+        drawIcon('icon144', 144);
+        drawIcon('icon152', 152);
+        drawIcon('icon192', 192);
+        drawIcon('icon384', 384);
+        drawIcon('icon512', 512);
+    </script>
+    
+    <style>
+        canvas {
+            border: 1px solid #ccc;
+            margin: 10px;
+        }
+    </style>
+</body>
+</html>

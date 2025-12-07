@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial - PWA Demo</title>
+    <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+    <header>
+        <h1>📚 PWA チュートリアル</h1>
+        <p class="subtitle">Progressive Web Apps の基礎を学ぼう</p>
+    </header>
+    
+    <main>
+        <div class="card">
+            <h2>1. Service Worker とは？</h2>
+            <p>Service Worker は、Webブラウザがバックグラウンドで実行するスクリプトです。</p>
+            
+            <h3>主な機能：</h3>
+            <ul>
+                <li>🌐 オフライン対応</li>
+                <li>💾 キャッシュ管理</li>
+                <li>🔔 プッシュ通知</li>
+                <li>🔄 バックグラウンド同期</li>
+            </ul>
+
+            <h3>基本的な登録コード：</h3>
+            <pre><code>if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js')
+    .then(reg => console.log('登録成功', reg))
+    .catch(err => console.log('登録失敗', err));
+}</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>2. キャッシュ戦略</h2>
+            
+            <h3>📦 Cache First（キャッシュ優先）</h3>
+            <p>キャッシュを最初にチェックし、なければネットワークから取得。</p>
+            <p><strong>用途：</strong> HTML、CSS、JSなどの静的ファイル</p>
+            
+            <h3>🌐 Network First（ネットワーク優先）</h3>
+            <p>ネットワークを最初に試し、失敗したらキャッシュから取得。</p>
+            <p><strong>用途：</strong> API呼び出し、動的コンテンツ</p>
+            
+            <h3>🔄 Stale While Revalidate</h3>
+            <p>キャッシュを即座に返し、バックグラウンドで更新。</p>
+            <p><strong>用途：</strong> 画像、フォントなど</p>
+        </div>
+
+        <div class="card">
+            <h2>3. Web App Manifest</h2>
+            <p>アプリの情報を定義するJSONファイルです。</p>
+            
+            <h3>必須プロパティ：</h3>
+            <pre><code>{
+  "name": "アプリ名",
+  "short_name": "短縮名",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2196F3",
+  "icons": [...]
+}</code></pre>
+
+            <h3>displayモード：</h3>
+            <ul>
+                <li><strong>fullscreen:</strong> 全画面表示</li>
+                <li><strong>standalone:</strong> ネイティブアプリ風</li>
+                <li><strong>minimal-ui:</strong> 最小限のUI</li>
+                <li><strong>browser:</strong> 通常のブラウザ</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>4. オフライン対応の実装</h2>
+            
+            <h3>ステップ1: インストール時にキャッシュ</h3>
+            <pre><code>self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open('v1').then(cache => {
+      return cache.addAll([
+        './',
+        './index.html',
+        './styles/main.css'
+      ]);
+    })
+  );
+});</code></pre>
+
+            <h3>ステップ2: フェッチ時にキャッシュから返す</h3>
+            <pre><code>self.addEventListener('fetch', event => {
+  event.respondWith(
+    caches.match(event.request)
+      .then(response => response || fetch(event.request))
+  );
+});</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>5. プッシュ通知</h2>
+            
+            <h3>権限のリクエスト：</h3>
+            <pre><code>const permission = await Notification.requestPermission();
+if (permission === 'granted') {
+  new Notification('タイトル', {
+    body: 'メッセージ本文',
+    icon: '/icon.png'
+  });
+}</code></pre>
+
+            <h3>Service Workerでの受信：</h3>
+            <pre><code>self.addEventListener('push', event => {
+  const data = event.data.json();
+  self.registration.showNotification(data.title, {
+    body: data.body,
+    icon: '/icon.png'
+  });
+});</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>6. 実践演習</h2>
+            
+            <h3>演習1: 新しいページをキャッシュに追加</h3>
+            <ol>
+                <li>新しいHTMLページを作成</li>
+                <li>service-worker.js の PRECACHE_URLS に追加</li>
+                <li>Service Worker を更新して確認</li>
+            </ol>
+
+            <h3>演習2: カスタム通知を作成</h3>
+            <ol>
+                <li>通知権限を取得</li>
+                <li>独自のタイトルとメッセージで通知を送信</li>
+                <li>アイコンとバイブレーションを追加</li>
+            </ol>
+
+            <h3>演習3: オフライン検知を実装</h3>
+            <ol>
+                <li>online/offline イベントリスナーを追加</li>
+                <li>ステータス表示を更新</li>
+                <li>UIを変更してユーザーに通知</li>
+            </ol>
+        </div>
+
+        <div class="card">
+            <h2>🔗 便利なリンク</h2>
+            <ul>
+                <li><a href="https://developer.mozilla.org/ja/docs/Web/Progressive_web_apps" target="_blank">MDN PWA ドキュメント</a></li>
+                <li><a href="https://web.dev/progressive-web-apps/" target="_blank">Google PWA ガイド</a></li>
+                <li><a href="https://serviceworke.rs/" target="_blank">Service Worker Cookbook</a></li>
+                <li><a href="https://developers.google.com/web/tools/workbox" target="_blank">Workbox（PWAライブラリ）</a></li>
+            </ul>
+        </div>
+        
+        <div class="card">
+            <a href="../index.html" class="btn btn-primary">ホームに戻る</a>
+            <a href="./examples.html" class="btn btn-secondary">サンプルコードを見る</a>
+        </div>
+    </main>
+    
+    <footer>
+        <p>&copy; 2024 はんなりdev - PWA Learning Project</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examples - PWA Demo</title>
+    <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+    <header>
+        <h1>💻 コードサンプル</h1>
+        <p class="subtitle">実践的なPWAコード例</p>
+    </header>
+    
+    <main>
+        <div class="card">
+            <h2>例1: シンプルなService Worker</h2>
+            <p>最小限のService Workerの実装例です。</p>
+            
+            <h3>service-worker.js</h3>
+            <pre><code>// インストール時
+self.addEventListener('install', (event) => {
+  console.log('Service Worker installed');
+  self.skipWaiting(); // すぐにアクティベート
+});
+
+// アクティベート時
+self.addEventListener('activate', (event) => {
+  console.log('Service Worker activated');
+  return self.clients.claim(); // すぐに制御開始
+});
+
+// フェッチ時
+self.addEventListener('fetch', (event) => {
+  console.log('Fetching:', event.request.url);
+});</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>例2: オフライン対応のキャッシュ</h2>
+            
+            <h3>インストール時にキャッシュ</h3>
+            <pre><code>const CACHE_NAME = 'my-app-v1';
+const urlsToCache = [
+  '/',
+  '/styles/main.css',
+  '/scripts/app.js',
+  '/offline.html'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(urlsToCache))
+  );
+});</code></pre>
+
+            <h3>キャッシュから取得</h3>
+            <pre><code>self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request)
+      .then((response) => {
+        // キャッシュにあれば返す
+        if (response) {
+          return response;
+        }
+        // なければネットワークから取得
+        return fetch(event.request);
+      })
+      .catch(() => {
+        // オフライン時の代替ページ
+        return caches.match('/offline.html');
+      })
+  );
+});</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>例3: 通知の送信</h2>
+            
+            <h3>基本的な通知</h3>
+            <pre><code>// 権限リクエスト
+async function requestNotificationPermission() {
+  const permission = await Notification.requestPermission();
+  
+  if (permission === 'granted') {
+    showNotification();
+  }
+}
+
+// 通知を表示
+function showNotification() {
+  new Notification('こんにちは！', {
+    body: 'これはテスト通知です',
+    icon: '/icon-192x192.png',
+    badge: '/icon-72x72.png',
+    vibrate: [200, 100, 200],
+    tag: 'test-notification',
+    requireInteraction: false
+  });
+}</code></pre>
+
+            <h3>Service Workerからの通知</h3>
+            <pre><code>self.addEventListener('push', (event) => {
+  const data = event.data ? event.data.json() : {};
+  
+  const options = {
+    body: data.body || 'デフォルトメッセージ',
+    icon: '/icon-192x192.png',
+    badge: '/icon-72x72.png',
+    data: {
+      url: data.url || '/'
+    }
+  };
+  
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'お知らせ', options)
+  );
+});</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>例4: IndexedDB でのデータ保存</h2>
+            
+            <h3>データベースを開く</h3>
+            <pre><code>function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('MyDatabase', 1);
+    
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+    
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      
+      // オブジェクトストアを作成
+      if (!db.objectStoreNames.contains('items')) {
+        db.createObjectStore('items', { 
+          keyPath: 'id', 
+          autoIncrement: true 
+        });
+      }
+    };
+  });
+}</code></pre>
+
+            <h3>データの追加</h3>
+            <pre><code>async function addItem(item) {
+  const db = await openDatabase();
+  
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(['items'], 'readwrite');
+    const store = transaction.objectStore('items');
+    const request = store.add(item);
+    
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+  });
+}</code></pre>
+
+            <h3>データの取得</h3>
+            <pre><code>async function getAllItems() {
+  const db = await openDatabase();
+  
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(['items'], 'readonly');
+    const store = transaction.objectStore('items');
+    const request = store.getAll();
+    
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+  });
+}</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>例5: Background Sync</h2>
+            
+            <h3>同期の登録</h3>
+            <pre><code>async function registerBackgroundSync() {
+  const registration = await navigator.serviceWorker.ready;
+  
+  try {
+    await registration.sync.register('sync-messages');
+    console.log('Background sync registered');
+  } catch (error) {
+    console.error('Background sync registration failed:', error);
+  }
+}</code></pre>
+
+            <h3>Service Workerでの処理</h3>
+            <pre><code>self.addEventListener('sync', (event) => {
+  if (event.tag === 'sync-messages') {
+    event.waitUntil(syncMessages());
+  }
+});
+
+async function syncMessages() {
+  const db = await openDatabase();
+  const messages = await getUnsentMessages(db);
+  
+  for (const message of messages) {
+    try {
+      await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(message)
+      });
+      
+      // 送信成功したら削除
+      await deleteMessage(db, message.id);
+    } catch (error) {
+      // 失敗したらそのまま残す
+      console.error('Sync failed:', error);
+    }
+  }
+}</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>例6: インストールプロンプト</h2>
+            
+            <pre><code>let deferredPrompt;
+
+// beforeinstallprompt イベントをキャプチャ
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  
+  // インストールボタンを表示
+  showInstallButton();
+});
+
+// インストールボタンのクリック処理
+async function handleInstallClick() {
+  if (!deferredPrompt) {
+    return;
+  }
+  
+  // プロンプトを表示
+  deferredPrompt.prompt();
+  
+  // ユーザーの選択を待つ
+  const { outcome } = await deferredPrompt.userChoice;
+  console.log(`User response: ${outcome}`);
+  
+  // プロンプトは1回しか使えない
+  deferredPrompt = null;
+  hideInstallButton();
+}
+
+// インストール完了イベント
+window.addEventListener('appinstalled', () => {
+  console.log('PWA installed successfully');
+  hideInstallButton();
+});</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>例7: オンライン/オフライン検知</h2>
+            
+            <pre><code>// 現在の状態を確認
+console.log(navigator.onLine ? 'オンライン' : 'オフライン');
+
+// オンラインになった時
+window.addEventListener('online', () => {
+  console.log('オンラインに戻りました');
+  updateUI('online');
+  syncPendingData();
+});
+
+// オフラインになった時
+window.addEventListener('offline', () => {
+  console.log('オフラインになりました');
+  updateUI('offline');
+  showOfflineMessage();
+});
+
+function updateUI(status) {
+  const statusElement = document.getElementById('network-status');
+  statusElement.textContent = status === 'online' ? 
+    '🟢 オンライン' : '🔴 オフライン';
+  statusElement.className = `status-${status}`;
+}</code></pre>
+        </div>
+
+        <div class="card">
+            <h2>例8: キャッシュの更新戦略</h2>
+            
+            <h3>Network First with Cache Fallback</h3>
+            <pre><code>async function networkFirst(request) {
+  const cache = await caches.open('dynamic-v1');
+  
+  try {
+    // まずネットワークを試す
+    const response = await fetch(request);
+    // 成功したらキャッシュを更新
+    cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    // 失敗したらキャッシュから取得
+    const cached = await cache.match(request);
+    if (cached) {
+      return cached;
+    }
+    throw error;
+  }
+}</code></pre>
+
+            <h3>Stale While Revalidate</h3>
+            <pre><code>async function staleWhileRevalidate(request) {
+  const cache = await caches.open('dynamic-v1');
+  const cached = await cache.match(request);
+  
+  // バックグラウンドで更新
+  const fetchPromise = fetch(request).then((response) => {
+    cache.put(request, response.clone());
+    return response;
+  });
+  
+  // キャッシュがあれば即座に返す
+  return cached || fetchPromise;
+}</code></pre>
+        </div>
+
+        <div class="card">
+            <a href="../index.html" class="btn btn-primary">ホームに戻る</a>
+            <a href="./tutorial.html" class="btn btn-secondary">チュートリアルを見る</a>
+        </div>
+    </main>
+    
+    <footer>
+        <p>&copy; 2024 はんなりdev - PWA Learning Project</p>
+    </footer>
+    
+    <style>
+        pre {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+        }
+        
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        pre code {
+            color: #333;
+        }
+    </style>
+</body>
+</html>
